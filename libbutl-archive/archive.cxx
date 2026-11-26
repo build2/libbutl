@@ -229,7 +229,10 @@ namespace butl
           fpath, "archive entry is not a regular file on filesystem");
 
       if (!mt)
+      {
         mt = file_mtime (fpath);
+        assert (mt != timestamp_nonexistent);
+      }
     }
     catch (const system_error& e)
     {
@@ -353,5 +356,93 @@ namespace butl
             file_.path, a, "unable to write archive entry data");
       }
     }
+  }
+
+  void archive_writer::
+  add_dir_entry (const dir_path& fpath,
+                 const dir_path& apath,
+                 unsigned short mode,
+                 optional<timestamp> mt)
+  {
+    archive* a (archive_.get ());
+
+    if (apath.absolute ())
+      throw archive_error (apath, "archive entry path is absolute");
+
+    string astr;
+    try
+    {
+      // Transitionally a directory entry includes a trailing slash.
+      //
+      astr = apath.posix_representation ();
+    }
+    catch (const invalid_path&)
+    {
+      throw archive_error (
+        apath, "archive entry path cannot be represented as POSIX path");
+    }
+
+    // Unless mtime is specified, it must exists and be a directory.
+    //
+    if (!mt)
+    {
+      try
+      {
+        pair<bool, entry_stat> p (path_entry (fpath));
+
+        if (!p.first)
+          throw archive_error (
+            fpath, "archive entry does not exist on filesystem");
+
+        if (p.second.type != entry_type::directory)
+          throw archive_error (
+            fpath, "archive entry is not a directory on filesystem");
+
+        mt = dir_mtime (fpath);
+        assert (mt != timestamp_nonexistent);
+      }
+      catch (const system_error& e)
+      {
+        ostringstream oss;
+        oss << "unable to stat archive entry on filesystem: " << e;
+        throw archive_error (fpath, oss.str ());
+      }
+    }
+
+    unique_ptr<archive_entry, archive_entry_deleter> ae (archive_entry_new ());
+
+    if (ae == nullptr)
+      throw bad_alloc ();
+
+    archive_entry* e (ae.get ());
+
+    archive_entry_set_pathname (e, astr.c_str ());
+    archive_entry_set_size     (e, 0);
+    archive_entry_set_filetype (e, AE_IFDIR);
+    archive_entry_set_perm     (e, static_cast<mode_t> (mode));
+
+    {
+      using namespace chrono;
+
+      time_t s (system_clock::to_time_t (*mt));
+      timestamp mts (system_clock::from_time_t (s));
+      nanoseconds ns (duration_cast<nanoseconds> (*mt - mts));
+
+      archive_entry_set_mtime (e, s, static_cast<long> (ns.count ()));
+    }
+
+    // Make the entry owned by root and without symbolic names.
+    //
+    archive_entry_set_uid (e, 0);
+    archive_entry_set_gid (e, 0);
+
+    archive_entry_set_uname (e, nullptr);
+    archive_entry_set_gname (e, nullptr);
+
+    // Note that we don't expect to get ARCHIVE_WARN or ARCHIVE_RETRY.
+    //
+    if (archive_write_header (a, e) != ARCHIVE_OK)
+      throw archive_error (
+        file_.path, a, "unable to write archive entry header");
   }
 }

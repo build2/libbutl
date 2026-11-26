@@ -73,6 +73,25 @@ namespace butl
                     unsigned short mode,
                     optional<timestamp> mtime);
 
+    // Add a directory to the archive. Unless mtime is specified, it must
+    // exist on the filesystem and be a directory (otherwise, filesystem_path
+    // is not used and can be empty). The archive path must be relative. If
+    // mtime is absent, then it will be queried from the filesystem.
+    //
+    // Note that one can add a file entry within a directory without adding
+    // the directory entry. However, common tar implementations (GNU, BSD)
+    // first add the direcory entry before adding any files that reside
+    // inside.
+    //
+    // Throw std::bad_alloc if unable to allocate memory and archive_error for
+    // all other errors (including IO).
+    //
+    void
+    add_dir_entry (const dir_path& filesystem_path,
+                   const dir_path& archive_path,
+                   unsigned short mode,
+                   optional<timestamp> mtime);
+
     // Throw archive_error if unable to close the archive stream.
     //
     auto_rmfile

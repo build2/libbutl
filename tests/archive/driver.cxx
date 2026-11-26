@@ -25,15 +25,17 @@ main (int argc, char* argv[])
   path eap (argv[2]);
   path efp (argv[3]);
 
+  timestamp mt (system_clock::from_time_t (1)); // One second since epoch.
+
   try
   {
     archive_writer a (ap);
 
-    a.add_file_entry (efp,
-                      true /* text */,
-                      eap,
-                      0644,
-                      system_clock::from_time_t (1)); // One second since epoch.
+    dir_path d (eap.directory ());
+    if (!d.empty ())
+      a.add_dir_entry (d, d, 0755, mt);
+
+    a.add_file_entry (efp, true /* text */, eap, 0644, mt);
 
     a.close ().cancel ();
   }

@@ -13,11 +13,12 @@
 : posix-path
 :
 {
-  cat <:'Hello, World!' >=test.txt
+  mkdir libfoo-1.2.3+2
+  cat <:'Hello, World!' >=libfoo-1.2.3+2/test.txt
   set </'libfoo-1.2.3+2/test.txt' eap # Translate directory separator.
-  $* test.tar.gz $eap test.txt &test.tar.gz
+  $* test.tar.gz $eap libfoo-1.2.3+2/test.txt &test.tar.gz
   sha256sum --sum-only test.tar.gz \
-    >'3d98496e118d0990f7df83f77c9e48e8721bae0eeb3aa36030b62cc032e0be29'
+    >'7607c1d92431b38f651a6d5a79cc5f0f665479db8a9292ea53c57a314dfba07c'
 }
 
 : crlf
