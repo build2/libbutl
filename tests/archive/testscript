@@ -7,7 +7,7 @@
   cat <:'Hello, World!' >=test.txt
   $* test.tar.gz test.txt test.txt &test.tar.gz
   sha256sum --sum-only test.tar.gz \
-    >'473652763d1d53436d2d73e99c2b1e50fa7dc50ee973a25eb904cc228581e7e6'
+    >'e611018bd9a6785a100bd8efb2295b81c43a2a4c1fb0d46e672c7b0ed21567b1'
 }
 
 : posix-path
@@ -18,7 +18,7 @@
   set </'libfoo-1.2.3+2/test.txt' eap # Translate directory separator.
   $* test.tar.gz $eap libfoo-1.2.3+2/test.txt &test.tar.gz
   sha256sum --sum-only test.tar.gz \
-    >'7607c1d92431b38f651a6d5a79cc5f0f665479db8a9292ea53c57a314dfba07c'
+    >'576047a8aa22c8751d747b3c95f4c174ba7bb302acbacd9fc02ea3550b80154c'
 }
 
 : crlf
@@ -27,5 +27,5 @@
   echo 'Hello, World!' >=test.txt
   $* test.tar.gz test.txt test.txt &test.tar.gz
   sha256sum --sum-only test.tar.gz \
-    >'b70faf44b3e1555313f5d350753a9603a430483e2c8a72c3737d633183759297'
+    >'f69f9630d423ddd5734d92bb5b1587c16086c4555de1c9ea65d377396e2a2b65'
 }

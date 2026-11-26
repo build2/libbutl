@@ -116,6 +116,12 @@ namespace butl
 
     archive* a (archive_.get ());
 
+    // Prevent libarchive from padding the last block (which it does after
+    // compression).
+    //
+    if (archive_write_set_bytes_in_last_block (a, 1) != ARCHIVE_OK)
+      throw archive_error (file_.path, a, "unable to set last block padding");
+
     if (archive_write_add_filter_gzip (a) != ARCHIVE_OK)
       throw archive_error (file_.path, a, "unable to set archive gzip filter");
 
