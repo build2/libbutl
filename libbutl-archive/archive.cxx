@@ -107,7 +107,7 @@ namespace butl
   }
 
   archive_writer::
-  archive_writer (path f)
+  archive_writer (path f, bool compress)
       : file_ (move (f)),
         archive_ (archive_write_new ())
   {
@@ -122,21 +122,24 @@ namespace butl
     if (archive_write_set_bytes_in_last_block (a, 1) != ARCHIVE_OK)
       throw archive_error (file_.path, a, "unable to set last block padding");
 
-    if (archive_write_add_filter_gzip (a) != ARCHIVE_OK)
-      throw archive_error (file_.path, a, "unable to set archive gzip filter");
-
     if (archive_write_set_format_ustar (a) != ARCHIVE_OK)
       throw archive_error (file_.path, a, "unable to set archive ustar format");
 
-    if (archive_write_set_filter_option (
-          a, "gzip", "timestamp", nullptr) != ARCHIVE_OK)
-      throw archive_error (
-        file_.path, a, "unable to disable archive gzip timestamp");
+    if (compress)
+    {
+      if (archive_write_add_filter_gzip (a) != ARCHIVE_OK)
+        throw archive_error (file_.path, a, "unable to set archive gzip filter");
 
-    if (archive_write_set_filter_option (
-          a, "gzip", "compression-level", "9") != ARCHIVE_OK)
-      throw archive_error (
-        file_.path, a, "unable to set archive gzip compression level");
+      if (archive_write_set_filter_option (
+            a, "gzip", "timestamp", nullptr) != ARCHIVE_OK)
+        throw archive_error (
+          file_.path, a, "unable to disable archive gzip timestamp");
+
+      if (archive_write_set_filter_option (
+            a, "gzip", "compression-level", "9") != ARCHIVE_OK)
+        throw archive_error (
+          file_.path, a, "unable to set archive gzip compression level");
+    }
 
     try
     {
@@ -203,8 +206,6 @@ namespace butl
                   unsigned short mode,
                   optional<timestamp> mt)
   {
-    archive* a (archive_.get ());
-
     if (apath.absolute ())
       throw archive_error (apath, "archive entry path is absolute");
 
@@ -218,6 +219,18 @@ namespace butl
       throw archive_error (
         apath, "archive entry path cannot be represented as POSIX path");
     }
+
+    add_file_entry (fpath, text, astr, mode, mt);
+  }
+
+  void archive_writer::
+  add_file_entry (const path& fpath,
+                  bool text,
+                  const string& astr,
+                  unsigned short mode,
+                  optional<timestamp> mt)
+  {
+    archive* a (archive_.get ());
 
     // Must exists and be a regular file.
     //
@@ -370,15 +383,13 @@ namespace butl
                  unsigned short mode,
                  optional<timestamp> mt)
   {
-    archive* a (archive_.get ());
-
     if (apath.absolute ())
       throw archive_error (apath, "archive entry path is absolute");
 
     string astr;
     try
     {
-      // Transitionally a directory entry includes a trailing slash.
+      // Traditionally a directory entry includes a trailing slash.
       //
       astr = apath.posix_representation ();
     }
@@ -387,6 +398,17 @@ namespace butl
       throw archive_error (
         apath, "archive entry path cannot be represented as POSIX path");
     }
+
+    add_dir_entry (fpath, astr, mode, mt);
+  }
+
+  void archive_writer::
+  add_dir_entry (const dir_path& fpath,
+                 const string& astr,
+                 unsigned short mode,
+                 optional<timestamp> mt)
+  {
+    archive* a (archive_.get ());
 
     // Unless mtime is specified, it must exists and be a directory.
     //

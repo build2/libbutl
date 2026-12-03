@@ -39,7 +39,8 @@ namespace butl
     std::string description;
   };
 
-  // Write a ustar .tar.gz archive with maximum compression (level 9).
+  // Write a ustar .tar or .tar.gz archive, the latter with maximum
+  // compression (level 9).
   //
   // With some care this writer can produce a reproducible/stable archive.
   // Specifically, you would want:
@@ -49,14 +50,19 @@ namespace butl
   // - Specify the text mode for appropriate entries so that CRLF is
   //   translated to LF on Windows (e.g., based on .gitattributes).
   //
+  // Regarding sorting, you should do it case-sensitively, even on Windows,
+  // for cross-platform reproducibility. Note also that on case-insensitive
+  // filesystems (e.g., Windows), different case spellings of the same path
+  // will result in different archives so care must be taken to somehow ensure
+  // consistent spelling.
+  //
   class LIBBUTL_ARCHIVE_SYMEXPORT archive_writer
   {
   public:
     // Throw std::bad_alloc if unable to allocate memory and archive_error for
     // all other errors (including IO).
     //
-    explicit
-    archive_writer (path file);
+    archive_writer (path file, bool compress);
 
     // Add a file to the archive. It must exist on the filesystem and be a
     // regular file. The archive path must be relative. If text is true, open
@@ -70,6 +76,16 @@ namespace butl
     add_file_entry (const path& filesystem_path,
                     bool text,
                     const path& archive_path,
+                    unsigned short mode,
+                    optional<timestamp> mtime);
+
+    // As above but with the archive path already converted to the POSIX
+    // representation and passed as a string.
+    //
+    void
+    add_file_entry (const path& filesystem_path,
+                    bool text,
+                    const std::string& archive_posix_path,
                     unsigned short mode,
                     optional<timestamp> mtime);
 
@@ -89,6 +105,16 @@ namespace butl
     void
     add_dir_entry (const dir_path& filesystem_path,
                    const dir_path& archive_path,
+                   unsigned short mode,
+                   optional<timestamp> mtime);
+
+    // As above but with the archive path already converted to the POSIX
+    // representation and passed as a string. Note that traditionally a
+    // directory entry includes a trailing slash.
+    //
+    void
+    add_dir_entry (const dir_path& filesystem_path,
+                   const std::string& archive_posix_path,
                    unsigned short mode,
                    optional<timestamp> mtime);
 

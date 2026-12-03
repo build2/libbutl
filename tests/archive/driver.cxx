@@ -29,7 +29,7 @@ main (int argc, char* argv[])
 
   try
   {
-    archive_writer a (ap);
+    archive_writer a (ap, true /* compress */);
 
     dir_path d (eap.directory ());
     if (!d.empty ())
